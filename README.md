@@ -1,6 +1,8 @@
 # Contao Files Recycle Bin
 
-Papierkorb für die Contao-Dateiverwaltung (Contao 5.7 und 6). Gelöschte Dateien und Ordner aus `files/` sind nicht mehr endgültig weg, sondern lassen sich im Core-Modul **System → Wiederherstellen** zurückholen. Sie behalten dabei ihre ursprüngliche UUID und alle Metadaten (Alt-Text, Bildausschnitt …), sodass Verweise in Inhaltselementen wieder funktionieren.
+**English** | [Deutsch](README.de.md)
+
+Recycle bin for the Contao file manager (Contao 5.7 and 6). Deleted files and folders in `files/` are no longer gone for good: they can be restored in the core module **System → Restore**. They keep their original UUID and all metadata (alt text, important part …), so references in content elements work again.
 
 ## Installation
 
@@ -8,39 +10,39 @@ Papierkorb für die Contao-Dateiverwaltung (Contao 5.7 und 6). Gelöschte Dateie
 composer require plakart/contao-files-recycle-bin
 ```
 
-Der Papierkorb ist nach der Installation eingeschaltet.
+The recycle bin is enabled after the installation.
 
-## Einstellungen
+## Settings
 
-Unter **System → Einstellungen → Papierkorb für Dateien**:
+In **System → Settings → Recycle bin for files**:
 
-- **Papierkorb für Dateien aktivieren** (Standard: an). Ausgeschaltet löscht Contao wieder endgültig; was schon im Papierkorb liegt, bleibt bis zum Ablauf der Frist wiederherstellbar.
-- **Höchstgröße für den Papierkorb (MB)** (Standard: 0 = keine Begrenzung). Größere Dateien und Ordner werden endgültig gelöscht, mit Hinweis im Backend.
-- **Aufbewahrungsfrist (Tage)** (Standard: 30, wie Contaos „Speicherzeit für Undo-Schritte“). Danach verschwinden Einträge aus dem Papierkorb und aus „Wiederherstellen“. Länger als die Speicherzeit für Undo-Schritte geht nicht, weil Contao die `tl_undo`-Einträge dann selbst entfernt. 0 = nur diese Speicherzeit gilt.
-- **Belegter Speicher** mit Schaltfläche **Papierkorb leeren** (nur Administratoren; entfernt alle Einträge aller Benutzer endgültig).
+- **Enable the recycle bin for files** (default: on). When disabled, Contao deletes permanently again; whatever is already in the recycle bin can still be restored until the retention period expires.
+- **Recycle bin size limit (MB)** (default: 0 = no limit). Larger files and folders are deleted permanently, with a notice in the back end.
+- **Retention period (days)** (default: 30, like the Contao "Storage time for undo steps"). After that, entries are removed from the recycle bin and from "Restore". It cannot be longer than the storage time for undo steps, because Contao removes the `tl_undo` records itself then. 0 = only that storage time applies.
+- **Used disk space** with an **Empty recycle bin** button (administrators only; permanently removes the entries of all users).
 
-## Funktionsweise
+## How it works
 
-- Beim Löschen (auch „Alle löschen“) verschiebt ein `ondelete_callback` von `tl_files` die Ressource nach `var/files-recycle-bin/<undo-id>/` und legt einen `tl_undo`-Eintrag mit allen `tl_files`-Zeilen an. Schlägt das Verschieben fehl, wird nichts gelöscht.
-- Beim Wiederherstellen fügt der Core die Zeilen wieder ein; ein `onundo_callback` schiebt die Ressource zurück.
-  - Ist der Pfad belegt, heißt sie danach `name_restored.ext` (bzw. `_restored_2` …).
-  - Fehlende übergeordnete Ordner werden neu angelegt.
-  - Öffentliche Ordner bekommen ihren Symlink in `public/` zurück.
-- In der Liste „Wiederherstellen“ zeigt jeder Eintrag das Dateityp-Icon der Dateiverwaltung, bei Bildern (JPG, PNG, GIF, WebP, AVIF, SVG) zusätzlich ein kleines Vorschaubild. Es wird beim Löschen im Papierkorb abgelegt und als data-URI eingebettet; nichts davon landet öffentlich in `assets/images`.
-- Ein stündlicher Cronjob entfernt abgelaufene Einträge (samt `tl_undo`-Datensatz) und Einträge, deren `tl_undo`-Datensatz Contao schon entfernt hat.
+- On delete (including "Delete all"), an `ondelete_callback` of `tl_files` moves the resource to `var/files-recycle-bin/<undo id>/` and creates a `tl_undo` record with all `tl_files` rows. If the move fails, nothing is deleted.
+- On restore, the core inserts the rows again; an `onundo_callback` moves the resource back.
+  - If the path is taken, it is renamed to `name_restored.ext` (or `_restored_2` …).
+  - Missing parent folders are recreated.
+  - Public folders get their symlink in `public/` back.
+- In the "Restore" list, each entry shows the file type icon of the file manager, and images (JPG, PNG, GIF, WebP, AVIF, SVG) additionally show a small thumbnail. It is stored in the recycle bin on delete and embedded as data URI; none of it ends up publicly in `assets/images`.
+- An hourly cron job removes expired entries (together with their `tl_undo` record) and entries whose `tl_undo` record Contao has already removed.
 
-## Berechtigungen
+## Permissions
 
-- Redakteure sehen unter „Wiederherstellen“ nur ihre eigenen Einträge (Core).
-- Wiederherstellen dürfen sie nur, wenn sie Zugriff auf die Dateiverwaltung haben, Dateien hochladen dürfen (Dateioperation „Dateien hochladen“) und der ursprüngliche Pfad in ihren Dateifreigaben liegt. Sonst ist die Schaltfläche deaktiviert.
+- Editors only see their own entries in "Restore" (core behavior).
+- They can only restore if they have access to the file manager, may upload files (file operation "Upload files") and the original path is inside their file mounts. Otherwise the button is disabled.
 
-## Grenzen
+## Limitations
 
-- Erfasst werden nur Löschungen in der Backend-Dateiverwaltung. Löschen per FTP, über die PHP-APIs (`File`, `Folder`, `VirtualFilesystem`) oder durch Überschreiben beim Upload wird nicht erfasst.
-- Ressourcen, die nicht im DBAFS sind (z. B. in `.nosync`-Ordnern), werden wie bisher endgültig gelöscht: ohne `tl_files`-Zeile gibt es nichts, was die Wiederherstellung zuordnen könnte.
-- Bei Deployments (z. B. Deployer) muss `var/files-recycle-bin` ein geteiltes Verzeichnis sein. Der Pfad lässt sich über den Parameter `plakart_files_recycle_bin.storage_dir` ändern.
+- Only deletions in the back end file manager are covered. Deleting via FTP, via the PHP APIs (`File`, `Folder`, `VirtualFilesystem`) or by overwriting during an upload is not covered.
+- Resources that are not in the DBAFS (e.g. in `.nosync` folders) are deleted permanently as before: without a `tl_files` row there is nothing the restore could be assigned to.
+- For deployments (e.g. Deployer), `var/files-recycle-bin` must be a shared directory. The path can be changed with the parameter `plakart_files_recycle_bin.storage_dir`.
 
-## Entwicklung
+## Development
 
 ```bash
 composer install
