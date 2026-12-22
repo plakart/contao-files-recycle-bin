@@ -1,0 +1,3 @@
+plakart_files_recycle_bin:
+  resource: ../src/Controller/
+  type: attribute

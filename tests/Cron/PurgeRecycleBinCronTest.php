@@ -20,10 +20,10 @@ use Plakart\ContaoFilesRecycleBinBundle\RecycleBin\RecycleBin;
 
 class PurgeRecycleBinCronTest extends TestCase
 {
-    public function testPurgesOrphanedEntries(): void
+    public function testPurgesExpiredAndOrphanedEntries(): void
     {
         $recycleBin = $this->createMock(RecycleBin::class);
-        $recycleBin->expects($this->once())->method('purgeOrphans');
+        $recycleBin->expects($this->once())->method('purge');
 
         (new PurgeRecycleBinCron($recycleBin))();
     }

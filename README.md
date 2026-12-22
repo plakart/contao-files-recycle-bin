@@ -12,12 +12,12 @@ Der Papierkorb ist nach der Installation eingeschaltet.
 
 ## Einstellungen
 
-Unter **System → Einstellungen → Dateien**:
+Unter **System → Einstellungen → Papierkorb für Dateien**:
 
 - **Papierkorb für Dateien aktivieren** (Standard: an). Ausgeschaltet löscht Contao wieder endgültig; was schon im Papierkorb liegt, bleibt bis zum Ablauf der Frist wiederherstellbar.
 - **Höchstgröße für den Papierkorb (MB)** (Standard: 0 = keine Begrenzung). Größere Dateien und Ordner werden endgültig gelöscht, mit Hinweis im Backend.
-
-Aufbewahrungsdauer ist die Wiederherstellungsfrist von Contao (**Zeitlimits → Wiederherstellungsfrist**, Standard 30 Tage).
+- **Aufbewahrungsfrist (Tage)** (Standard: 30, wie Contaos „Speicherzeit für Undo-Schritte“). Danach verschwinden Einträge aus dem Papierkorb und aus „Wiederherstellen“. Länger als die Speicherzeit für Undo-Schritte geht nicht, weil Contao die `tl_undo`-Einträge dann selbst entfernt. 0 = nur diese Speicherzeit gilt.
+- **Belegter Speicher** mit Schaltfläche **Papierkorb leeren** (nur Administratoren; entfernt alle Einträge aller Benutzer endgültig).
 
 ## Funktionsweise
 
@@ -27,7 +27,7 @@ Aufbewahrungsdauer ist die Wiederherstellungsfrist von Contao (**Zeitlimits → 
   - Fehlende übergeordnete Ordner werden neu angelegt.
   - Öffentliche Ordner bekommen ihren Symlink in `public/` zurück.
 - In der Liste „Wiederherstellen“ zeigt jeder Eintrag das Dateityp-Icon der Dateiverwaltung, bei Bildern (JPG, PNG, GIF, WebP, AVIF, SVG) zusätzlich ein kleines Vorschaubild. Es wird beim Löschen im Papierkorb abgelegt und als data-URI eingebettet; nichts davon landet öffentlich in `assets/images`.
-- Ein stündlicher Cronjob entfernt Papierkorb-Einträge, deren `tl_undo`-Datensatz abgelaufen ist.
+- Ein stündlicher Cronjob entfernt abgelaufene Einträge (samt `tl_undo`-Datensatz) und Einträge, deren `tl_undo`-Datensatz Contao schon entfernt hat.
 
 ## Berechtigungen
 

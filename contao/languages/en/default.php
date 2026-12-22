@@ -19,3 +19,7 @@ $GLOBALS['TL_LANG']['MSC']['filesRecycleBinRestoredAs'] = '"%s" was taken and ha
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinTooLarge'] = '"%s" is larger than %s and has been deleted permanently instead of being moved to the recycle bin.';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinMoveFailed'] = '"%s" could not be moved to the recycle bin and has not been deleted.';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinAccessDenied'] = 'You are not allowed to restore "%s" (file mount or upload permission missing).';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinUsage'] = '%d entries, %s';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmpty'] = 'Empty recycle bin';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmptyConfirm'] = 'All entries in the recycle bin will be deleted permanently and cannot be restored anymore. Continue?';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmptied'] = 'The recycle bin has been emptied (%d entries, %s freed).';

@@ -50,6 +50,8 @@ class RecycleBin
 
     public const CONFIG_MAX_SIZE = 'filesRecycleBinMaxSize';
 
+    public const CONFIG_PERIOD = 'filesRecycleBinPeriod';
+
     private const TABLE = 'tl_files';
 
     /**
@@ -88,6 +90,15 @@ class RecycleBin
     public function getMaxSize(): int
     {
         return max(0, (int) $this->getConfig(self::CONFIG_MAX_SIZE)) * 1024 * 1024;
+    }
+
+    /**
+     * Retention period in seconds, 0 means unlimited (then only the core
+     * "undoPeriod" applies, which removes the tl_undo records).
+     */
+    public function getPeriod(): int
+    {
+        return max(0, (int) $this->getConfig(self::CONFIG_PERIOD)) * 86400;
     }
 
     /**
@@ -265,6 +276,46 @@ class RecycleBin
     }
 
     /**
+     * Removes expired entries (see purgeExpired()) and orphaned entries (see
+     * purgeOrphans()).
+     *
+     * @return int Number of removed entries
+     */
+    public function purge(): int
+    {
+        return $this->purgeExpired() + $this->purgeOrphans();
+    }
+
+    /**
+     * Removes entries older than the retention period of the recycle bin together
+     * with their tl_undo record, so the "Restore" list does not show entries that
+     * cannot be restored anymore.
+     */
+    public function purgeExpired(): int
+    {
+        $period = $this->getPeriod();
+
+        if ($period <= 0) {
+            return 0;
+        }
+
+        $count = 0;
+
+        foreach ($this->getEntryDirs() as $undoId => $dir) {
+            if ($this->getDeletedAt($dir) >= time() - $period) {
+                continue;
+            }
+
+            $this->removeEntry($undoId, $dir);
+            ++$count;
+
+            $this->logger->info(\sprintf('Recycle bin entry %d has expired and has been removed', $undoId));
+        }
+
+        return $count;
+    }
+
+    /**
      * Removes recycle bin entries whose tl_undo record no longer exists (e.g. purged
      * by the core after the "undoPeriod").
      *
@@ -273,17 +324,10 @@ class RecycleBin
      */
     public function purgeOrphans(int $minAge = 3600): int
     {
-        if (!is_dir($this->storageDir)) {
-            return 0;
-        }
-
-        $dirs = [];
-
-        foreach (Finder::create()->directories()->depth(0)->in($this->storageDir) as $dir) {
-            if (ctype_digit($dir->getFilename()) && $dir->getMTime() < time() - $minAge) {
-                $dirs[(int) $dir->getFilename()] = $dir->getPathname();
-            }
-        }
+        $dirs = array_filter(
+            $this->getEntryDirs(),
+            static fn (string $dir): bool => filemtime($dir) < time() - $minAge,
+        );
 
         if (!$dirs) {
             return 0;
@@ -299,10 +343,45 @@ class RecycleBin
 
         foreach ($orphans as $undoId => $dir) {
             $this->filesystem->remove($dir);
-            $this->logger->info(\sprintf('Recycle bin entry %d has expired and has been removed', $undoId));
+            $this->logger->info(\sprintf('Recycle bin entry %d has no undo record anymore and has been removed', $undoId));
         }
 
         return \count($orphans);
+    }
+
+    /**
+     * Removes all entries and their tl_undo records.
+     *
+     * @return array{entries: int, size: int} What has been removed
+     */
+    public function emptyBin(): array
+    {
+        $usage = $this->getUsage();
+
+        foreach ($this->getEntryDirs() as $undoId => $dir) {
+            $this->removeEntry($undoId, $dir);
+        }
+
+        $this->logger->info(\sprintf('The recycle bin has been emptied (%d entries, %d bytes)', $usage['entries'], $usage['size']));
+
+        return $usage;
+    }
+
+    /**
+     * @return array{entries: int, size: int} Number of entries and used disk space in bytes
+     */
+    public function getUsage(): array
+    {
+        $dirs = $this->getEntryDirs();
+        $size = 0;
+
+        if ($dirs) {
+            foreach (Finder::create()->files()->ignoreDotFiles(false)->in(array_values($dirs)) as $file) {
+                $size += $file->getSize();
+            }
+        }
+
+        return ['entries' => \count($dirs), 'size' => $size];
     }
 
     /**
@@ -525,6 +604,56 @@ class RecycleBin
     private function containsPublicFolder(string $absolutePath): bool
     {
         return Finder::create()->files()->ignoreDotFiles(false)->name('.public')->in($absolutePath)->hasResults();
+    }
+
+    /**
+     * @return array<int, string> Entry directories by undo ID
+     */
+    private function getEntryDirs(): array
+    {
+        if (!is_dir($this->storageDir)) {
+            return [];
+        }
+
+        $dirs = [];
+
+        foreach (Finder::create()->directories()->depth(0)->in($this->storageDir) as $dir) {
+            if (ctype_digit($dir->getFilename())) {
+                $dirs[(int) $dir->getFilename()] = $dir->getPathname();
+            }
+        }
+
+        ksort($dirs);
+
+        return $dirs;
+    }
+
+    /**
+     * Deletion time from meta.json, falls back to the modification time.
+     */
+    private function getDeletedAt(string $dir): int
+    {
+        $metaFile = Path::join($dir, 'meta.json');
+
+        if (is_file($metaFile)) {
+            $meta = json_decode((string) file_get_contents($metaFile), true);
+
+            if (\is_array($meta) && isset($meta['deletedAt'])) {
+                return (int) $meta['deletedAt'];
+            }
+        }
+
+        return (int) filemtime($dir);
+    }
+
+    /**
+     * Removes the tl_undo record first: an undo record without resource would fail
+     * on restore, a resource without undo record is purged as orphan.
+     */
+    private function removeEntry(int $undoId, string $dir): void
+    {
+        $this->connection->delete('tl_undo', ['id' => $undoId, 'fromTable' => self::TABLE]);
+        $this->filesystem->remove($dir);
     }
 
     private function getConfig(string $key): mixed

@@ -14,9 +14,10 @@ declare(strict_types=1);
 
 use Contao\CoreBundle\DataContainer\PaletteManipulator;
 
-// Add the settings to the "Files" legend of the back end settings
+// Own legend after "Files" in the back end settings
 PaletteManipulator::create()
-    ->addField(['filesRecycleBin', 'filesRecycleBinMaxSize'], 'files_legend', PaletteManipulator::POSITION_APPEND)
+    ->addLegend('files_recycle_bin_legend', 'files_legend', PaletteManipulator::POSITION_AFTER)
+    ->addField(['filesRecycleBin', 'filesRecycleBinMaxSize', 'filesRecycleBinPeriod', 'filesRecycleBinUsage'], 'files_recycle_bin_legend', PaletteManipulator::POSITION_APPEND)
     ->applyToPalette('default', 'tl_settings')
 ;
 
@@ -28,5 +29,14 @@ $GLOBALS['TL_DCA']['tl_settings']['fields']['filesRecycleBin'] = [
 // In megabytes, 0 = unlimited
 $GLOBALS['TL_DCA']['tl_settings']['fields']['filesRecycleBinMaxSize'] = [
     'inputType' => 'text',
+    'eval' => ['rgxp' => 'natural', 'nospace' => true, 'tl_class' => 'w50 clr'],
+];
+
+// In days, 0 = only the core "undoPeriod" applies
+$GLOBALS['TL_DCA']['tl_settings']['fields']['filesRecycleBinPeriod'] = [
+    'inputType' => 'text',
     'eval' => ['rgxp' => 'natural', 'nospace' => true, 'tl_class' => 'w50'],
 ];
+
+// Display only, rendered by RecycleBinUsageListener
+$GLOBALS['TL_DCA']['tl_settings']['fields']['filesRecycleBinUsage'] = [];

@@ -18,8 +18,9 @@ use Contao\CoreBundle\DependencyInjection\Attribute\AsCronJob;
 use Plakart\ContaoFilesRecycleBinBundle\RecycleBin\RecycleBin;
 
 /**
- * The core purges tl_undo after the "undoPeriod" (PurgeExpiredDataCron). This
- * cron job removes the recycle bin entries that belonged to those records.
+ * Removes entries older than the retention period of the recycle bin and entries
+ * whose tl_undo record has been purged by the core after the "undoPeriod"
+ * (PurgeExpiredDataCron).
  */
 #[AsCronJob('hourly')]
 class PurgeRecycleBinCron
@@ -30,6 +31,6 @@ class PurgeRecycleBinCron
 
     public function __invoke(): void
     {
-        $this->recycleBin->purgeOrphans();
+        $this->recycleBin->purge();
     }
 }

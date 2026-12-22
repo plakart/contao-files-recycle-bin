@@ -63,15 +63,17 @@ class RecycleBinTest extends ContaoTestCase
 
     public function testIsEnabledAndMaxSizeReadTheConfig(): void
     {
-        $recycleBin = $this->createRecycleBin(config: [RecycleBin::CONFIG_ENABLED => '', RecycleBin::CONFIG_MAX_SIZE => '5']);
+        $recycleBin = $this->createRecycleBin(config: [RecycleBin::CONFIG_ENABLED => '', RecycleBin::CONFIG_MAX_SIZE => '5', RecycleBin::CONFIG_PERIOD => '7']);
 
         $this->assertFalse($recycleBin->isEnabled());
         $this->assertSame(5 * 1024 * 1024, $recycleBin->getMaxSize());
+        $this->assertSame(7 * 86400, $recycleBin->getPeriod());
 
-        $recycleBin = $this->createRecycleBin(config: [RecycleBin::CONFIG_ENABLED => true, RecycleBin::CONFIG_MAX_SIZE => null]);
+        $recycleBin = $this->createRecycleBin(config: [RecycleBin::CONFIG_ENABLED => true, RecycleBin::CONFIG_MAX_SIZE => null, RecycleBin::CONFIG_PERIOD => '-1']);
 
         $this->assertTrue($recycleBin->isEnabled());
         $this->assertSame(0, $recycleBin->getMaxSize());
+        $this->assertSame(0, $recycleBin->getPeriod());
     }
 
     public function testMovesAFileToTheRecycleBin(): void
@@ -496,6 +498,91 @@ class RecycleBinTest extends ContaoTestCase
         $this->assertDirectoryExists($this->storageDir.'/not-an-id');
     }
 
+    public function testPurgesExpiredEntriesTogetherWithTheirUndoRecord(): void
+    {
+        $this->createBinEntry(1, 'files/old.txt', 1, deletedAt: time() - 31 * 86400);
+        $this->createBinEntry(2, 'files/new.txt', 1, deletedAt: time() - 29 * 86400);
+
+        // Without deletedAt, the modification time is used
+        $this->filesystem->mkdir($this->storageDir.'/3');
+        $this->filesystem->touch($this->storageDir.'/3', time() - 40 * 86400);
+
+        $deleted = [];
+
+        $connection = $this->createMock(Connection::class);
+
+        $connection
+            ->expects($this->exactly(2))
+            ->method('delete')
+            ->willReturnCallback(static function (string $table, array $criteria) use (&$deleted): int {
+                $deleted[] = [$table, $criteria];
+
+                return 1;
+            })
+        ;
+
+        $recycleBin = $this->createRecycleBin($connection, config: [RecycleBin::CONFIG_PERIOD => 30]);
+
+        $this->assertSame(2, $recycleBin->purgeExpired());
+        $this->assertSame([['tl_undo', ['id' => 1, 'fromTable' => 'tl_files']], ['tl_undo', ['id' => 3, 'fromTable' => 'tl_files']]], $deleted);
+        $this->assertDirectoryDoesNotExist($this->storageDir.'/1');
+        $this->assertDirectoryExists($this->storageDir.'/2');
+        $this->assertDirectoryDoesNotExist($this->storageDir.'/3');
+    }
+
+    public function testDoesNotPurgeExpiredEntriesWithoutPeriod(): void
+    {
+        $this->createBinEntry(1, 'files/old.txt', 1, deletedAt: 0);
+
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->never())->method('delete');
+
+        $this->assertSame(0, $this->createRecycleBin($connection, config: [RecycleBin::CONFIG_PERIOD => 0])->purgeExpired());
+        $this->assertDirectoryExists($this->storageDir.'/1');
+    }
+
+    public function testPurgeRemovesExpiredAndOrphanedEntries(): void
+    {
+        $this->createBinEntry(1, 'files/expired.txt', 1, deletedAt: time() - 31 * 86400);
+        $this->createBinEntry(2, 'files/orphan.txt', 1);
+        $this->filesystem->touch($this->storageDir.'/2', time() - 7200);
+
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())->method('delete')->with('tl_undo', ['id' => 1, 'fromTable' => 'tl_files']);
+        $connection->expects($this->once())->method('fetchFirstColumn')->willReturn([]);
+
+        $this->assertSame(2, $this->createRecycleBin($connection, config: [RecycleBin::CONFIG_PERIOD => 30])->purge());
+        $this->assertDirectoryDoesNotExist($this->storageDir.'/2');
+    }
+
+    public function testReportsTheUsage(): void
+    {
+        $this->assertSame(['entries' => 0, 'size' => 0], $this->createRecycleBin()->getUsage());
+
+        $this->createBinEntry(1, 'files/foo.txt', 1); // "content" = 7 bytes + meta.json
+        $this->createBinEntry(2, 'files/bar.txt', 1);
+
+        $usage = $this->createRecycleBin()->getUsage();
+        $metaSize = filesize($this->storageDir.'/1/meta.json') + filesize($this->storageDir.'/2/meta.json');
+
+        $this->assertSame(['entries' => 2, 'size' => 14 + $metaSize], $usage);
+    }
+
+    public function testEmptiesTheRecycleBin(): void
+    {
+        $this->createBinEntry(1, 'files/foo.txt', 1);
+        $this->createBinEntry(2, 'files/bar.txt', 1);
+
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->exactly(2))->method('delete')->with('tl_undo', $this->callback(static fn (array $c): bool => 'tl_files' === $c['fromTable']));
+
+        $removed = $this->createRecycleBin($connection)->emptyBin();
+
+        $this->assertSame(2, $removed['entries']);
+        $this->assertGreaterThan(14, $removed['size']);
+        $this->assertSame([], array_values(array_diff(scandir($this->storageDir), ['.', '..'])));
+    }
+
     public function testPurgeDoesNothingWithoutStorageDir(): void
     {
         $connection = $this->createMock(Connection::class);
@@ -555,7 +642,7 @@ class RecycleBinTest extends ContaoTestCase
         );
     }
 
-    private function createBinEntry(int $undoId, string $path, int $rows, bool $isDir = false): void
+    private function createBinEntry(int $undoId, string $path, int $rows, bool $isDir = false, int|null $deletedAt = null): void
     {
         $dataPath = $this->storageDir.'/'.$undoId.'/data/'.basename($path);
 
@@ -571,6 +658,7 @@ class RecycleBinTest extends ContaoTestCase
             'uuid' => self::UUID,
             'type' => $isDir ? 'folder' : 'file',
             'rows' => $rows,
+            'deletedAt' => $deletedAt ?? time(),
         ]));
     }
 

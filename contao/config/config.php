@@ -12,8 +12,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-// Defaults: enabled, no size limit (in MB). Contao includes
+// Defaults: enabled, no size limit (in MB), 30 days retention like the core
+// "undoPeriod". Contao includes
 // system/config/localconfig.php again after all config.php files, so values
 // saved in the back end settings take precedence.
 $GLOBALS['TL_CONFIG']['filesRecycleBin'] = true;
 $GLOBALS['TL_CONFIG']['filesRecycleBinMaxSize'] = 0;
+$GLOBALS['TL_CONFIG']['filesRecycleBinPeriod'] = 30;
