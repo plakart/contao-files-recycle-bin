@@ -20,6 +20,9 @@ $GLOBALS['TL_LANG']['MSC']['filesRecycleBinTooLarge'] = '"%s" ist größer als %
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinMoveFailed'] = '"%s" konnte nicht in den Papierkorb verschoben werden und wurde nicht gelöscht.';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinAccessDenied'] = 'Sie haben keine Berechtigung, "%s" wiederherzustellen (Dateifreigabe oder Recht zum Hochladen fehlt).';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinUsage'] = '%d Einträge, %s';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinUsageOne'] = '%d Eintrag, %s';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmpty'] = 'Papierkorb leeren';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmptyConfirm'] = 'Alle Einträge im Papierkorb werden endgültig gelöscht und lassen sich nicht mehr wiederherstellen. Fortfahren?';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmptied'] = 'Der Papierkorb wurde geleert (%d Einträge, %s freigegeben).';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinPermissionsOptions'] = ['empty' => 'Papierkorb leeren'];
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmptiedOne'] = 'Der Papierkorb wurde geleert (%d Eintrag, %s freigegeben).';

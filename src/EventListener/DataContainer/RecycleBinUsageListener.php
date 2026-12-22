@@ -21,6 +21,8 @@ use Contao\StringUtil;
 use Contao\System;
 use Plakart\ContaoFilesRecycleBinBundle\Controller\Backend\EmptyRecycleBinController;
 use Plakart\ContaoFilesRecycleBinBundle\RecycleBin\RecycleBin;
+use Plakart\ContaoFilesRecycleBinBundle\Security\RecycleBinPermissions;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -36,6 +38,7 @@ class RecycleBinUsageListener
         private readonly ContaoFramework $framework,
         private readonly TranslatorInterface $translator,
         private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly Security $security,
     ) {
     }
 
@@ -46,11 +49,11 @@ class RecycleBinUsageListener
 
         $button = '';
 
-        if ($usage['entries'] > 0) {
+        if ($usage['entries'] > 0 && $this->security->isGranted(RecycleBinPermissions::FIELD, RecycleBinPermissions::EMPTY)) {
             // Submits the settings form (and its request token) to the controller;
             // formnovalidate skips the validation of the settings fields
             $button = \sprintf(
-                ' <button type="submit" class="tl_submit" formaction="%s" formmethod="post" formnovalidate onclick="return confirm(this.dataset.confirm)" data-confirm="%s">%s</button>',
+                ' <button type="submit" name="return" value="settings" class="tl_submit" formaction="%s" formmethod="post" formnovalidate onclick="return confirm(this.dataset.confirm)" data-confirm="%s">%s</button>',
                 StringUtil::specialchars($this->urlGenerator->generate(EmptyRecycleBinController::ROUTE)),
                 StringUtil::specialchars($this->trans('MSC.filesRecycleBinEmptyConfirm')),
                 StringUtil::specialchars($this->trans('MSC.filesRecycleBinEmpty')),
@@ -60,7 +63,7 @@ class RecycleBinUsageListener
         return \sprintf(
             '<div class="widget clr"><h3>%s</h3><p style="display:flex;gap:12px;align-items:center;margin:4px 0">%s%s</p><p class="tl_help tl_tip">%s</p></div>',
             StringUtil::specialchars($this->trans('tl_settings.filesRecycleBinUsage.0')),
-            StringUtil::specialchars($this->trans('MSC.filesRecycleBinUsage', [$usage['entries'], $size])),
+            StringUtil::specialchars($this->trans('MSC.filesRecycleBinUsage'.(1 === $usage['entries'] ? 'One' : ''), [$usage['entries'], $size])),
             $button,
             StringUtil::specialchars($this->trans('tl_settings.filesRecycleBinUsage.1')),
         );

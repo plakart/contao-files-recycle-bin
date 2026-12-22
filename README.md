@@ -17,7 +17,12 @@ Unter **System → Einstellungen → Papierkorb für Dateien**:
 - **Papierkorb für Dateien aktivieren** (Standard: an). Ausgeschaltet löscht Contao wieder endgültig; was schon im Papierkorb liegt, bleibt bis zum Ablauf der Frist wiederherstellbar.
 - **Höchstgröße für den Papierkorb (MB)** (Standard: 0 = keine Begrenzung). Größere Dateien und Ordner werden endgültig gelöscht, mit Hinweis im Backend.
 - **Aufbewahrungsfrist (Tage)** (Standard: 30, wie Contaos „Speicherzeit für Undo-Schritte“). Danach verschwinden Einträge aus dem Papierkorb und aus „Wiederherstellen“. Länger als die Speicherzeit für Undo-Schritte geht nicht, weil Contao die `tl_undo`-Einträge dann selbst entfernt. 0 = nur diese Speicherzeit gilt.
-- **Belegter Speicher** mit Schaltfläche **Papierkorb leeren** (nur Administratoren; entfernt alle Einträge aller Benutzer endgültig).
+- **Belegter Speicher** mit Schaltfläche **Papierkorb leeren**. Leeren entfernt alle Einträge aller Benutzer endgültig.
+
+## Papierkorb leeren
+
+Administratoren dürfen den Papierkorb immer leeren. Anderen Benutzern gibt man es unter **Benutzergruppen → Dateirechte → Papierkorb für Dateien → Papierkorb leeren** frei (oder direkt beim Benutzer, wenn er eigene Rechte hat). Sie sehen dann unter **System → Wiederherstellen** oben die Schaltfläche „Papierkorb leeren (Größe)“.
+
 
 ## Funktionsweise
 

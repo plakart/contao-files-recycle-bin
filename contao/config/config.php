@@ -19,3 +19,6 @@ declare(strict_types=1);
 $GLOBALS['TL_CONFIG']['filesRecycleBin'] = true;
 $GLOBALS['TL_CONFIG']['filesRecycleBinMaxSize'] = 0;
 $GLOBALS['TL_CONFIG']['filesRecycleBinPeriod'] = 30;
+
+// Permission field of tl_user/tl_user_group, merged from the user groups
+$GLOBALS['TL_PERMISSIONS'][] = 'filesRecycleBinPermissions';
