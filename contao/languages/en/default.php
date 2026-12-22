@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of Contao Files Recycle Bin.
+ *
+ * (c) plakart GmbH & Co. KG (https://plakart.de)
+ * author Jannik Nölke (https://jaynoe.de)
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinPreviewFile'] = 'File, %s';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinPreviewFolder'] = 'Folder with %d files, %s';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinRestoredAs'] = '"%s" was taken and has been restored as "%s".';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinTooLarge'] = '"%s" is larger than %s and has been deleted permanently instead of being moved to the recycle bin.';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinMoveFailed'] = '"%s" could not be moved to the recycle bin and has not been deleted.';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinAccessDenied'] = 'You are not allowed to restore "%s" (file mount or upload permission missing).';

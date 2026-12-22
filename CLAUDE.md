@@ -1,0 +1,26 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+- Package: `plakart/contao-files-recycle-bin`, PHP namespace `Plakart\ContaoFilesRecycleBinBundle`
+- Purpose: recycle bin for the Contao file manager; deleted files/folders are restored via the core "Restore" module (`tl_undo`)
+- Targets: Contao `^5.7 || ^6.0`, PHP `^8.3`
+- Local test installations (DDEV): `~/projects/contao57` and `~/projects/contao6`, both link this bundle via a path repository
+
+## Decisions that are easy to break
+
+- **No own DC driver.** The bundle hooks into `DC_Folder::delete()` via the `ondelete_callback` of `tl_files` (priority -1024, runs last) and moves the resource away. The core then deletes nothing (`Files::delete()` on a missing path is a no-op), syncs the DBAFS and logs as usual. Moving must never fall back to a permanent deletion: on failure the listener redirects with an error.
+- **Undo data layout:** one `tl_undo` record per deleted resource, `data = ['tl_files' => rows]`, **root row at index 0** (the core undo label and `UndoOperationListener` read `[$table][0]`).
+- **Restore order:** `DC_Table::undo()` inserts the rows in order inside a transaction and calls the `onundo_callback` after each row. The resource is moved back after the *last* row (row count from `meta.json`), so a failing insert never leaves a moved resource behind. Path renames (`_restored`) are applied row by row.
+- **Storage:** `<storage_dir>/<undo id>/meta.json` + `data/<name>`. The cron only removes numeric folders older than one hour without a `tl_undo` record (the record may not be committed yet).
+- **Permissions:** `DC_Table::undo()` checks nothing itself, so `RecycleBin::restoreRow()` checks the same `CreateAction` as the undo button. `RestoreFilesVoter` (priority 50: after `TableAccessVoter` 100, before `DefaultDataContainerVoter` -1024; Contao uses the priority strategy in the back end) adds fop `f1` + file mounts. It only acts on CreateActions with a `uuid`, which DC_Folder never passes.
+- **`LoadFilesDcaListener`** loads the `tl_files` DCA with `tl_undo`: the core `TableAccessVoter` denies non-admins if the DCA of the table is not loaded, which disabled the undo button in the list.
+- **Defaults** live in `contao/config/config.php`; Contao includes `localconfig.php` again after all `config.php` files, so saved settings win.
+
+## Conventions
+
+- English everywhere in code: identifiers, docblocks, comments, commit messages. Back end labels in German and English.
+- Tests: PHPUnit with `contao/test-case`, run in the DDEV container: `ddev exec -d /var/www/contao-extensions/contao-files-recycle-bin vendor/bin/phpunit` (from one of the test installations). Check both core versions: `composer update --with contao/core-bundle:5.7.* --with contao/test-case:5.7.*`.
+- Use stubs (`createStub`) unless a test sets expectations, PHPUnit 12 reports mocks without expectations.

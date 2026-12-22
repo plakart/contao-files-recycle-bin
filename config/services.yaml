@@ -1,0 +1,32 @@
+parameters:
+  # Storage location of the recycle bin: outside of files/, not public and not
+  # part of the DBAFS. Configure it as a shared directory in deployments (e.g. Deployer).
+  plakart_files_recycle_bin.storage_dir: '%kernel.project_dir%/var/files-recycle-bin'
+
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    bind:
+      $projectDir: '%kernel.project_dir%'
+      $storageDir: '%plakart_files_recycle_bin.storage_dir%'
+      $uploadPath: '%contao.upload_path%'
+      $webDir: '%contao.web_dir%'
+
+  Plakart\ContaoFilesRecycleBinBundle\:
+    resource: ../src
+    exclude: ../src/{ContaoManager,ContaoFilesRecycleBinBundle.php}
+
+  Plakart\ContaoFilesRecycleBinBundle\RecycleBin\RecycleBin:
+    arguments:
+      $dbafsManager: '@contao.filesystem.dbafs_manager'
+      $logger: '@monolog.logger.contao.files'
+
+  # Contao decides back end permissions with the priority strategy: run after the
+  # TableAccessVoter (100) and before the DefaultDataContainerVoter (-1024)
+  Plakart\ContaoFilesRecycleBinBundle\Security\RestoreFilesVoter:
+    autoconfigure: false # avoid a second security.voter tag without priority
+    arguments:
+      $accessDecisionManager: '@security.access.decision_manager'
+    tags:
+      - { name: security.voter, priority: 50 }

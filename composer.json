@@ -1,0 +1,58 @@
+{
+  "name": "plakart/contao-files-recycle-bin",
+  "type": "contao-bundle",
+  "description": "Papierkorb für die Contao-Dateiverwaltung: Gelöschte Dateien und Ordner lassen sich über \"Wiederherstellen\" zurückholen",
+  "license": "LGPL-3.0-or-later",
+  "authors": [
+    {
+      "name": "Agentur plakart",
+      "email": "technik@plakart.de",
+      "homepage": "https://plakart.de",
+      "role": "Publisher"
+    },
+    {
+      "name": "Jannik Nölke",
+      "email": "jannik.noelke@plakart.de",
+      "homepage": "https://plakart.de",
+      "role": "Developer"
+    }
+  ],
+  "require": {
+    "php": "^8.3",
+    "contao/core-bundle": "^5.7 || ^6.0",
+    "doctrine/dbal": "^3.6 || ^4.0",
+    "symfony/filesystem": "^7.0 || ^8.0",
+    "symfony/finder": "^7.0 || ^8.0"
+  },
+  "conflict": {
+    "contao/manager-plugin": "<2.0 || >=3.0"
+  },
+  "require-dev": {
+    "contao/manager-plugin": "^2.0",
+    "contao/test-case": "^5.7 || ^6.0",
+    "phpunit/phpunit": "^11.0 || ^12.0"
+  },
+  "extra": {
+    "contao-manager-plugin": "Plakart\\ContaoFilesRecycleBinBundle\\ContaoManager\\Plugin"
+  },
+  "autoload": {
+    "psr-4": {
+      "Plakart\\ContaoFilesRecycleBinBundle\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Plakart\\ContaoFilesRecycleBinBundle\\Tests\\": "tests/"
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "contao-components/installer": true,
+      "contao/manager-plugin": true,
+      "php-http/discovery": false
+    }
+  },
+  "scripts": {
+    "test": "phpunit"
+  }
+}
