@@ -24,5 +24,4 @@ $GLOBALS['TL_LANG']['MSC']['filesRecycleBinUsageOne'] = '%d entry, %s';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmpty'] = 'Empty recycle bin';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmptyConfirm'] = 'All entries in the recycle bin will be deleted permanently and cannot be restored anymore. Continue?';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmptied'] = 'The recycle bin has been emptied (%d entries, %s freed).';
-$GLOBALS['TL_LANG']['MSC']['filesRecycleBinPermissionsOptions'] = ['empty' => 'Empty recycle bin'];
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinEmptiedOne'] = 'The recycle bin has been emptied (%d entry, %s freed).';

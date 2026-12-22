@@ -19,7 +19,6 @@ use Contao\System;
 use Contao\TestCase\ContaoTestCase;
 use Plakart\ContaoFilesRecycleBinBundle\EventListener\DataContainer\RecycleBinUsageListener;
 use Plakart\ContaoFilesRecycleBinBundle\RecycleBin\RecycleBin;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -34,14 +33,6 @@ class RecycleBinUsageListenerTest extends ContaoTestCase
         $this->assertStringContainsString('formaction="/contao/files-recycle-bin/empty"', $html);
         $this->assertStringContainsString('formnovalidate', $html);
         $this->assertStringContainsString('data-confirm="MSC.filesRecycleBinEmptyConfirm:"', $html);
-    }
-
-    public function testHidesTheButtonWithoutPermission(): void
-    {
-        $html = $this->createListener(['entries' => 2, 'size' => 1024], false)($this->createStub(DataContainer::class));
-
-        $this->assertStringContainsString('MSC.filesRecycleBinUsage:2|1024 B', $html);
-        $this->assertStringNotContainsString('<button', $html);
     }
 
     public function testUsesTheSingularForOneEntry(): void
@@ -62,7 +53,7 @@ class RecycleBinUsageListenerTest extends ContaoTestCase
     /**
      * @param array{entries: int, size: int} $usage
      */
-    private function createListener(array $usage, bool $isGranted = true): RecycleBinUsageListener
+    private function createListener(array $usage): RecycleBinUsageListener
     {
         $recycleBin = $this->createStub(RecycleBin::class);
         $recycleBin->method('getUsage')->willReturn($usage);
@@ -76,9 +67,6 @@ class RecycleBinUsageListenerTest extends ContaoTestCase
         $urlGenerator = $this->createStub(UrlGeneratorInterface::class);
         $urlGenerator->method('generate')->willReturn('/contao/files-recycle-bin/empty');
 
-        $security = $this->createStub(Security::class);
-        $security->method('isGranted')->willReturn($isGranted);
-
-        return new RecycleBinUsageListener($recycleBin, $this->createContaoFrameworkStub([System::class => $system]), $translator, $urlGenerator, $security);
+        return new RecycleBinUsageListener($recycleBin, $this->createContaoFrameworkStub([System::class => $system]), $translator, $urlGenerator);
     }
 }

@@ -21,8 +21,6 @@ use Contao\StringUtil;
 use Contao\System;
 use Plakart\ContaoFilesRecycleBinBundle\Controller\Backend\EmptyRecycleBinController;
 use Plakart\ContaoFilesRecycleBinBundle\RecycleBin\RecycleBin;
-use Plakart\ContaoFilesRecycleBinBundle\Security\RecycleBinPermissions;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -38,7 +36,6 @@ class RecycleBinUsageListener
         private readonly ContaoFramework $framework,
         private readonly TranslatorInterface $translator,
         private readonly UrlGeneratorInterface $urlGenerator,
-        private readonly Security $security,
     ) {
     }
 
@@ -49,11 +46,11 @@ class RecycleBinUsageListener
 
         $button = '';
 
-        if ($usage['entries'] > 0 && $this->security->isGranted(RecycleBinPermissions::FIELD, RecycleBinPermissions::EMPTY)) {
+        if ($usage['entries'] > 0) {
             // Submits the settings form (and its request token) to the controller;
             // formnovalidate skips the validation of the settings fields
             $button = \sprintf(
-                ' <button type="submit" name="return" value="settings" class="tl_submit" formaction="%s" formmethod="post" formnovalidate onclick="return confirm(this.dataset.confirm)" data-confirm="%s">%s</button>',
+                ' <button type="submit" class="tl_submit" formaction="%s" formmethod="post" formnovalidate onclick="return confirm(this.dataset.confirm)" data-confirm="%s">%s</button>',
                 StringUtil::specialchars($this->urlGenerator->generate(EmptyRecycleBinController::ROUTE)),
                 StringUtil::specialchars($this->trans('MSC.filesRecycleBinEmptyConfirm')),
                 StringUtil::specialchars($this->trans('MSC.filesRecycleBinEmpty')),
