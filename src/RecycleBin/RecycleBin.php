@@ -67,6 +67,7 @@ class RecycleBin
         private readonly Security $security,
         private readonly TranslatorInterface $translator,
         private readonly DbafsManager $dbafsManager,
+        private readonly Preview $preview,
         private readonly LoggerInterface $logger,
         private readonly string $projectDir,
         private readonly string $storageDir,
@@ -156,6 +157,8 @@ class RecycleBin
 
             $this->filesystem->mkdir(Path::getDirectory($binPath));
 
+            $thumbnail = $isDir ? null : $this->preview->createThumbnail($absolutePath, $binDir);
+
             $this->filesystem->dumpFile(Path::join($binDir, 'meta.json'), json_encode([
                 'undoId' => $undoId,
                 'path' => $path,
@@ -163,6 +166,9 @@ class RecycleBin
                 'type' => $isDir ? 'folder' : 'file',
                 'rows' => \count($rows),
                 'size' => $size,
+                'files' => $fileCount,
+                'public' => $isDir && is_file(Path::join($absolutePath, '.public')),
+                'thumbnail' => $thumbnail,
                 'deletedAt' => time(),
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
@@ -195,6 +201,27 @@ class RecycleBin
         $this->logger->info(\sprintf('File or folder "%s" has been moved to the recycle bin (undo ID %d)', $path, $undoId));
 
         return $undoId;
+    }
+
+    /**
+     * Renders the preview of a recycle bin entry at display time (current icons and
+     * the language of the viewer). Returns null if the entry does not exist anymore.
+     */
+    public function renderPreview(int $undoId): string|null
+    {
+        $metaFile = Path::join($this->getBinDir($undoId), 'meta.json');
+
+        if (!is_file($metaFile)) {
+            return null;
+        }
+
+        try {
+            $meta = json_decode((string) file_get_contents($metaFile), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+
+        return \is_array($meta) ? $this->preview->render($meta, $this->getBinDir($undoId)) : null;
     }
 
     /**
@@ -475,7 +502,7 @@ class RecycleBin
     private function buildPreview(string $path, bool $isDir, int $size, int $fileCount): string
     {
         $details = $isDir
-            ? $this->translator->trans('MSC.filesRecycleBinPreviewFolder', [$fileCount, $this->readableSize($size)], 'contao_default')
+            ? $this->translator->trans(1 === $fileCount ? 'MSC.filesRecycleBinPreviewFolderOne' : 'MSC.filesRecycleBinPreviewFolder', [$fileCount, $this->readableSize($size)], 'contao_default')
             : $this->translator->trans('MSC.filesRecycleBinPreviewFile', [$this->readableSize($size)], 'contao_default');
 
         return \sprintf('<p><strong>%s</strong><br>%s</p>', StringUtil::specialchars($path), StringUtil::specialchars($details));

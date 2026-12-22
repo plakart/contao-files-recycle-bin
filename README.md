@@ -26,6 +26,7 @@ Aufbewahrungsdauer ist die Wiederherstellungsfrist von Contao (**Zeitlimits → 
   - Ist der Pfad belegt, heißt sie danach `name_restored.ext` (bzw. `_restored_2` …).
   - Fehlende übergeordnete Ordner werden neu angelegt.
   - Öffentliche Ordner bekommen ihren Symlink in `public/` zurück.
+- In der Liste „Wiederherstellen“ zeigt jeder Eintrag das Dateityp-Icon der Dateiverwaltung, bei Bildern (JPG, PNG, GIF, WebP, AVIF, SVG) zusätzlich ein kleines Vorschaubild. Es wird beim Löschen im Papierkorb abgelegt und als data-URI eingebettet; nichts davon landet öffentlich in `assets/images`.
 - Ein stündlicher Cronjob entfernt Papierkorb-Einträge, deren `tl_undo`-Datensatz abgelaufen ist.
 
 ## Berechtigungen

@@ -30,3 +30,13 @@ services:
       $accessDecisionManager: '@security.access.decision_manager'
     tags:
       - { name: security.voter, priority: 50 }
+
+  Plakart\ContaoFilesRecycleBinBundle\RecycleBin\Preview:
+    arguments:
+      $imagine: '@contao.image.imagine'
+
+  # Renders icon and thumbnail of recycle bin entries in the "Restore" list
+  Plakart\ContaoFilesRecycleBinBundle\EventListener\DataContainer\UndoLabelListener:
+    decorates: contao.listener.data_container.undo.label
+    arguments:
+      $inner: '@.inner'

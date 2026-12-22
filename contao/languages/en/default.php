@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinPreviewFile'] = 'File, %s';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinPreviewFolder'] = 'Folder with %d files, %s';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinPreviewFolderOne'] = 'Folder with %d file, %s';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinRestoredAs'] = '"%s" was taken and has been restored as "%s".';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinTooLarge'] = '"%s" is larger than %s and has been deleted permanently instead of being moved to the recycle bin.';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinMoveFailed'] = '"%s" could not be moved to the recycle bin and has not been deleted.';

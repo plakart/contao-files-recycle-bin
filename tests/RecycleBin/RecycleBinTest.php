@@ -26,6 +26,7 @@ use Contao\System;
 use Contao\TestCase\ContaoTestCase;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Plakart\ContaoFilesRecycleBinBundle\RecycleBin\Preview;
 use Plakart\ContaoFilesRecycleBinBundle\RecycleBin\RecycleBin;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -97,7 +98,16 @@ class RecycleBinTest extends ContaoTestCase
             })
         ;
 
-        $undoId = $this->createRecycleBin($connection)->moveToBin('files/foo.txt');
+        $preview = $this->createMock(Preview::class);
+
+        $preview
+            ->expects($this->once())
+            ->method('createThumbnail')
+            ->with($this->projectDir.'/files/foo.txt', $this->storageDir.'/42')
+            ->willReturn(['file' => 'thumbnail.jpg', 'width' => 100, 'height' => 75])
+        ;
+
+        $undoId = $this->createRecycleBin($connection, preview: $preview)->moveToBin('files/foo.txt');
 
         $this->assertSame(42, $undoId);
         $this->assertFileDoesNotExist($this->projectDir.'/files/foo.txt');
@@ -121,6 +131,9 @@ class RecycleBinTest extends ContaoTestCase
         $this->assertSame('file', $meta['type']);
         $this->assertSame(1, $meta['rows']);
         $this->assertSame(3, $meta['size']);
+        $this->assertSame(1, $meta['files']);
+        $this->assertFalse($meta['public']);
+        $this->assertSame(['file' => 'thumbnail.jpg', 'width' => 100, 'height' => 75], $meta['thumbnail']);
     }
 
     public function testMovesAFolderAndRemovesItsPublicSymlink(): void
@@ -165,6 +178,28 @@ class RecycleBinTest extends ContaoTestCase
 
         $this->assertSame('folder', $meta['type']);
         $this->assertSame(4, $meta['rows']);
+        $this->assertSame(3, $meta['files']);
+        $this->assertTrue($meta['public']);
+        $this->assertNull($meta['thumbnail']);
+    }
+
+    public function testRendersThePreviewOfAnExistingEntry(): void
+    {
+        $this->createBinEntry(42, 'files/foo.txt', 1);
+
+        $preview = $this->createMock(Preview::class);
+
+        $preview
+            ->expects($this->once())
+            ->method('render')
+            ->with($this->callback(static fn (array $meta): bool => 'files/foo.txt' === $meta['path']), $this->storageDir.'/42')
+            ->willReturn('<div>preview</div>')
+        ;
+
+        $recycleBin = $this->createRecycleBin(preview: $preview);
+
+        $this->assertSame('<div>preview</div>', $recycleBin->renderPreview(42));
+        $this->assertNull($recycleBin->renderPreview(99));
     }
 
     public function testSkipsResourcesThatAreNotPartOfTheDbafs(): void
@@ -479,6 +514,7 @@ class RecycleBinTest extends ContaoTestCase
         array $config = [],
         mixed $message = null,
         Automator|null $automator = null,
+        Preview|null $preview = null,
     ): RecycleBin {
         $configAdapter = $this->createAdapterStub(['get']);
         $configAdapter->method('get')->willReturnCallback(static fn (string $key) => $config[$key] ?? null);
@@ -510,6 +546,7 @@ class RecycleBinTest extends ContaoTestCase
             $security,
             $translator,
             $dbafsManager ?? $this->createStub(DbafsManager::class),
+            $preview ?? $this->createStub(Preview::class),
             new NullLogger(),
             $this->projectDir,
             $this->storageDir,

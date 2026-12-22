@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinPreviewFile'] = 'Datei, %s';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinPreviewFolder'] = 'Ordner mit %d Dateien, %s';
+$GLOBALS['TL_LANG']['MSC']['filesRecycleBinPreviewFolderOne'] = 'Ordner mit %d Datei, %s';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinRestoredAs'] = '"%s" war belegt und wurde als "%s" wiederhergestellt.';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinTooLarge'] = '"%s" ist größer als %s und wurde endgültig gelöscht, nicht in den Papierkorb verschoben.';
 $GLOBALS['TL_LANG']['MSC']['filesRecycleBinMoveFailed'] = '"%s" konnte nicht in den Papierkorb verschoben werden und wurde nicht gelöscht.';
